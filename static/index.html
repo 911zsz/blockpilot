@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>BlockPilot · Minecraft 服务器面板</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/panel.css?v=6">
+  <script defer src="/panel.js?v=6"></script>
+  <script defer src="/monitor.js?v=6"></script>
+  <script defer src="/servers.js?v=6"></script>
+  <script defer src="/manage.js?v=6"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-inner">
+      <a class="brand" href="#overview">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i></span>
+        <span>BlockPilot</span>
+      </a>
+      <nav aria-label="主导航" class="site-nav">
+        <a href="#overview" data-view="overview" aria-current="page">实时监控</a>
+        <a href="#console" data-view="console">实例控制台</a>
+        <a href="#players" data-view="players">玩家</a>
+        <a href="#backups" data-view="backups">备份</a>
+        <a href="#files" data-view="files">文件</a>
+        <a href="#servers" data-view="servers">服务器</a>
+        <a href="#agent" data-view="agent">MC Agent<span id="approval-count" hidden></span></a>
+      </nav>
+      <button type="button" class="secondary cloud-logout" id="cloud-logout" hidden>退出登录</button>
+    </div>
+  </header>
+
+  <main class="server-view page-width" id="server-view">
+    <nav class="breadcrumb" aria-label="当前位置">
+      <span>控制面板</span><span aria-hidden="true">/</span><span>应用实例</span><span aria-hidden="true">/</span><span id="breadcrumb-view">实时监控</span>
+    </nav>
+    <div class="instance-header">
+      <div class="instance-title">
+        <h1 id="instance-name">Minecraft 服务器</h1>
+        <a class="switch-link" href="#servers" id="switch-link">切换</a>
+        <span class="status" id="server-state"><i></i><span>连接中</span></span>
+        <span class="version" id="version" hidden></span>
+        <span class="version" id="uptime" hidden></span>
+      </div>
+      <div class="instance-actions" aria-label="实例操作">
+        <button class="secondary" type="button" id="start-server" hidden>启动实例</button>
+        <button class="secondary" type="button" id="restart-server" disabled>重启实例</button>
+        <button class="secondary danger" type="button" id="stop-server" disabled>关闭实例</button>
+      </div>
+    </div>
+    <p id="instance-feedback" class="feedback" role="status" hidden></p>
+
+    <section id="overview-view" aria-label="实时监控" class="monitor">
+      <article class="card verdict" id="verdict" data-level="unknown" aria-live="polite">
+        <div class="verdict-top">
+          <span class="verdict-icon" aria-hidden="true"></span>
+          <div class="verdict-text">
+            <p class="caption">卡顿诊断 · <span id="verdict-time">等待采样</span></p>
+            <h2 id="verdict-headline">正在收集数据</h2>
+            <p id="verdict-hint" class="verdict-hint" hidden></p>
+          </div>
+          <div class="verdict-actions">
+            <button class="primary" type="button" id="run-stacks" title="连续采样服务器主线程调用栈，定位卡在哪类逻辑和哪个模组">卡顿快照</button>
+            <button class="secondary" type="button" id="run-spark">Spark 深度分析</button>
+            <a class="secondary button-link" href="#agent" id="ask-agent">让 Agent 分析</a>
+          </div>
+        </div>
+        <div class="lanes" id="lanes">
+          <div class="lane" data-lane="server" data-level="unknown"><i></i><span>服务端 tick</span><strong>—</strong></div>
+          <div class="lane" data-lane="network" data-level="unknown"><i></i><span>网络与穿透</span><strong>—</strong></div>
+          <div class="lane" data-lane="system" data-level="unknown"><i></i><span>Mac 系统资源</span><strong>—</strong></div>
+        </div>
+        <ul class="findings" id="findings" hidden></ul>
+        <p class="feedback" id="diagnose-feedback" role="status" hidden></p>
+      </article>
+
+      <div class="kpis" id="kpis">
+        <article class="kpi" data-kpi="tps" data-level="unknown">
+          <header><span>TPS</span><i></i></header><strong>—</strong><small>目标 20</small><canvas aria-hidden="true"></canvas>
+        </article>
+        <article class="kpi" data-kpi="mspt" data-level="unknown">
+          <header><span>MSPT · 每 tick 耗时</span><i></i></header><strong>—</strong><small>预算 50 ms</small><canvas aria-hidden="true"></canvas>
+        </article>
+        <article class="kpi" data-kpi="main" data-level="unknown">
+          <header><span>主线程 CPU</span><i></i></header><strong>—</strong><small>—</small><canvas aria-hidden="true"></canvas>
+        </article>
+        <article class="kpi" data-kpi="players" data-level="unknown">
+          <header><span>玩家与延迟</span><i></i></header><strong>—</strong><small>—</small><canvas aria-hidden="true"></canvas>
+        </article>
+        <article class="kpi" data-kpi="heap" data-level="unknown">
+          <header><span>Java 内存</span><i></i></header><strong>—</strong><small>—</small><canvas aria-hidden="true"></canvas>
+        </article>
+        <article class="kpi" data-kpi="probe" data-level="unknown">
+          <header><span>公网入口</span><i></i></header><strong>—</strong><small>—</small><canvas aria-hidden="true"></canvas>
+        </article>
+      </div>
+
+      <article class="card chart-card">
+        <div class="card-head wrap">
+          <h2>性能趋势</h2>
+          <div class="chart-controls">
+            <div class="segmented" id="chart-metric" aria-label="趋势指标">
+              <button type="button" data-metric="mspt" aria-pressed="true">MSPT</button>
+              <button type="button" data-metric="tps" aria-pressed="false">TPS</button>
+              <button type="button" data-metric="main" aria-pressed="false">CPU</button>
+              <button type="button" data-metric="ping" aria-pressed="false">延迟</button>
+              <button type="button" data-metric="gc" aria-pressed="false">GC</button>
+              <button type="button" data-metric="heap" aria-pressed="false">内存</button>
+              <button type="button" data-metric="sys" aria-pressed="false">系统</button>
+              <button type="button" data-metric="players" aria-pressed="false">玩家</button>
+            </div>
+            <div class="segmented" id="chart-range" aria-label="时间范围">
+              <button type="button" data-range="600" aria-pressed="true">10 分钟</button>
+              <button type="button" data-range="3600" aria-pressed="false">1 小时</button>
+              <button type="button" data-range="21600" aria-pressed="false">6 小时</button>
+              <button type="button" data-range="86400" aria-pressed="false">24 小时</button>
+              <button type="button" data-range="604800" aria-pressed="false">7 天</button>
+            </div>
+          </div>
+        </div>
+        <div class="plot" id="plot">
+          <canvas id="chart" role="img" aria-label="性能趋势图"></canvas>
+          <div class="chart-tip" id="chart-tip" hidden></div>
+        </div>
+        <div class="chart-foot caption"><span id="chart-legend"></span><span id="chart-note"></span></div>
+      </article>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head"><h2>各维度 tick 耗时</h2><span class="caption" id="dims-meta">等待采样</span></div>
+          <div class="bars" id="dims"><p class="empty-note">等待 NeoForge TPS 采样</p></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2>线程 CPU</h2><span class="caption" id="threads-meta">按 1 个核心 = 100%</span></div>
+          <div class="bars" id="threads"><p class="empty-note">等待采样</p></div>
+        </article>
+      </div>
+
+      <article class="card stacks-card" id="stacks-card">
+        <div class="card-head wrap">
+          <div>
+            <h2>卡顿快照</h2>
+            <p class="caption">连续抓取主线程调用栈，统计时间花在哪类逻辑和哪个模组上。卡的时候运行一次最有价值。</p>
+          </div>
+          <div class="head-tools">
+            <label class="sr-only" for="stacks-history">历史快照</label>
+            <select id="stacks-history"><option value="">暂无历史快照</option></select>
+            <select id="stacks-seconds" aria-label="采样时长">
+              <option value="10">采样 10 秒</option><option value="20">采样 20 秒</option><option value="30">采样 30 秒</option>
+            </select>
+            <button class="secondary" type="button" id="run-stacks-inline">开始采样</button>
+          </div>
+        </div>
+        <div id="stacks-body" class="stacks-body"><p class="empty-note">还没有卡顿快照。服务器卡顿时点击“卡顿快照”。</p></div>
+      </article>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head wrap">
+            <h2>实体统计</h2>
+            <select id="entity-dimension" aria-label="选择维度"><option value="">等待采样</option></select>
+          </div>
+          <div id="entities" class="entity-list"><p class="empty-note">等待实体采样</p></div>
+          <form id="entity-form" class="inline-form">
+            <input id="entity-query-dimension" placeholder="维度 ID，如 allthemodium:mining" aria-label="维度 ID">
+            <input id="entity-query-filter" placeholder="实体类型，如 minecraft:item" aria-label="实体类型">
+            <button class="secondary" type="submit">定位</button>
+          </form>
+          <div id="entity-result" class="entity-result" hidden></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2>玩家与网络</h2><span class="caption" id="ping-meta"></span></div>
+          <div id="players" class="players"><p class="empty-note">当前没有玩家在线</p></div>
+          <dl class="facts" id="network-facts"></dl>
+          <div class="probe-strip" id="probe-strip" aria-label="最近的公网探测"></div>
+          <div class="tunnel-log" id="tunnel-log"></div>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head wrap">
+            <h2>事件时间线</h2>
+            <div class="chips" id="event-filter">
+              <button type="button" data-kind="" aria-pressed="true">全部</button>
+              <button type="button" data-kind="lag gc diagnosis profiler" aria-pressed="false">卡顿</button>
+              <button type="button" data-kind="network tunnel" aria-pressed="false">网络</button>
+              <button type="button" data-kind="player" aria-pressed="false">玩家</button>
+              <button type="button" data-kind="error server" aria-pressed="false">日志与启停</button>
+            </div>
+          </div>
+          <ol class="events" id="events"><li class="empty-note">暂无事件</li></ol>
+          <button type="button" class="link-button" id="events-more">加载最近 24 小时</button>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2>Java 与 Mac 资源</h2><span class="caption" id="sampling-mode"></span></div>
+          <div class="meter-group" id="meters"></div>
+          <dl class="facts" id="system-facts"></dl>
+        </article>
+      </div>
+    </section>
+
+    <section id="servers-view" aria-label="服务器管理" class="servers" hidden>
+      <div class="servers-toolbar">
+        <div>
+          <h2>全部服务器</h2>
+          <p class="caption">同一时间只运行一个服务器，玩家始终用 <strong id="public-address">公网地址</strong> 进入。切换时会先通知在线玩家，保存世界后关闭当前服务器，世界数据完整保留。</p>
+        </div>
+        <div class="head-tools">
+          <button class="secondary" type="button" id="import-server">导入文件夹</button>
+          <button class="primary" type="button" id="new-server">新建服务器</button>
+        </div>
+      </div>
+      <div class="job-banner" id="switch-banner" hidden></div>
+      <div class="job-banner" id="install-banner" hidden></div>
+      <p class="feedback" id="servers-feedback" role="status" hidden></p>
+      <div class="server-grid" id="server-grid"><p class="empty-note">正在读取服务器列表</p></div>
+    </section>
+
+    <section id="players-view" aria-label="玩家管理" class="page" hidden>
+      <div class="page-toolbar">
+        <div>
+          <h2>玩家</h2>
+          <p class="caption" id="players-summary">正在读取</p>
+        </div>
+        <div class="head-tools">
+          <input type="search" id="players-search" placeholder="搜索玩家" aria-label="搜索玩家">
+          <div class="chips" id="players-filter">
+            <button type="button" data-filter="" aria-pressed="true">全部</button>
+            <button type="button" data-filter="online" aria-pressed="false">在线</button>
+            <button type="button" data-filter="whitelisted" aria-pressed="false">白名单</button>
+            <button type="button" data-filter="op" aria-pressed="false">管理员</button>
+            <button type="button" data-filter="banned" aria-pressed="false">已封禁</button>
+          </div>
+        </div>
+      </div>
+      <article class="card">
+        <div class="card-head wrap">
+          <form id="player-add" class="inline-form compact">
+            <input id="player-add-name" maxlength="16" placeholder="玩家名" aria-label="玩家名" autocomplete="off" required>
+            <button class="primary" type="submit">加入白名单</button>
+          </form>
+          <label class="toggle"><input type="checkbox" id="whitelist-toggle"> 启用白名单</label>
+        </div>
+        <div class="table-wrap"><table class="data-table" id="players-table">
+          <thead><tr><th>玩家</th><th>状态</th><th>权限</th><th>最近上线</th><th class="actions-col">操作</th></tr></thead>
+          <tbody><tr><td colspan="5" class="empty-note">正在读取</td></tr></tbody>
+        </table></div>
+        <p class="feedback pad" id="players-feedback" role="status" hidden></p>
+      </article>
+    </section>
+
+    <section id="backups-view" aria-label="世界备份" class="page" hidden>
+      <div class="page-toolbar">
+        <div>
+          <h2>世界备份</h2>
+          <p class="caption">使用 APFS 克隆，几秒完成，未改动的数据不额外占用空间。服务器运行时会暂停自动保存并写盘后再备份，玩家基本无感知。</p>
+        </div>
+        <div class="head-tools">
+          <select id="backups-instance" aria-label="选择服务器"></select>
+          <button class="primary" type="button" id="backup-now">立即备份</button>
+        </div>
+      </div>
+      <div class="job-banner" id="backup-banner" hidden></div>
+      <div class="grid-2 backups-grid">
+        <article class="card">
+          <div class="card-head"><h2>定时备份</h2><span class="caption" id="schedule-meta"></span></div>
+          <form id="schedule-form" class="dialog-form pad">
+            <div class="form-row">
+              <label>备份间隔<select id="schedule-interval"></select></label>
+              <label>保留定时备份<select id="schedule-keep"></select></label>
+            </div>
+            <p class="caption">只在服务器运行、且上次备份后有玩家上线时执行。手动备份和回档前的自动备份不会被自动清理。</p>
+            <div class="dialog-actions"><button class="secondary" type="submit">保存设置</button></div>
+          </form>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2>存储</h2></div>
+          <dl class="facts" id="backup-facts"></dl>
+        </article>
+      </div>
+      <article class="card">
+        <div class="card-head"><h2>备份列表</h2><span class="caption" id="backups-count"></span></div>
+        <div class="table-wrap"><table class="data-table" id="backups-table">
+          <thead><tr><th>时间</th><th>类型</th><th>内容</th><th>大小</th><th class="actions-col">操作</th></tr></thead>
+          <tbody><tr><td colspan="5" class="empty-note">正在读取</td></tr></tbody>
+        </table></div>
+        <p class="feedback pad" id="backups-feedback" role="status" hidden></p>
+      </article>
+    </section>
+
+    <section id="files-view" aria-label="文件管理" class="page" hidden>
+      <div class="page-toolbar">
+        <div>
+          <h2>文件</h2>
+          <nav class="path-bar" id="files-path" aria-label="当前文件夹"></nav>
+        </div>
+        <div class="head-tools">
+          <div class="chips" id="files-shortcuts">
+            <button type="button" data-path="" aria-pressed="false">根目录</button>
+            <button type="button" data-path="mods" aria-pressed="false">模组</button>
+            <button type="button" data-path="plugins" aria-pressed="false">插件</button>
+            <button type="button" data-path="config" aria-pressed="false">配置</button>
+            <button type="button" data-path="logs" aria-pressed="false">日志</button>
+          </div>
+          <input type="search" id="files-search" placeholder="筛选当前文件夹" aria-label="筛选文件">
+          <label class="secondary upload-button">上传文件<input type="file" id="files-upload" multiple hidden></label>
+        </div>
+      </div>
+      <div class="job-banner" id="upload-banner" hidden></div>
+      <article class="card">
+        <div class="table-wrap"><table class="data-table files-table" id="files-table">
+          <thead><tr><th>名称</th><th>大小</th><th>修改时间</th><th class="actions-col">操作</th></tr></thead>
+          <tbody><tr><td colspan="4" class="empty-note">正在读取</td></tr></tbody>
+        </table></div>
+        <p class="caption pad" id="files-meta"></p>
+        <p class="feedback pad" id="files-feedback" role="status" hidden></p>
+      </article>
+    </section>
+
+    <section id="console-view" aria-label="实例控制台" class="console" hidden>
+      <div class="log-toolbar">
+        <h2>实例控制台</h2>
+        <div class="log-tools">
+          <input id="log-search" type="search" aria-label="搜索日志" placeholder="搜索日志">
+          <select id="log-level" aria-label="日志级别">
+            <option value="">全部级别</option><option value="WARN">WARN</option><option value="ERROR">ERROR</option>
+          </select>
+          <label class="toggle"><input type="checkbox" id="hide-monitor" checked> 隐藏监控采样</label>
+          <button class="secondary" type="button" id="pause-log" aria-pressed="false">暂停滚动</button>
+        </div>
+      </div>
+      <pre id="log-text" tabindex="0" aria-label="服务器日志">正在读取日志…</pre>
+      <form id="console-form" class="console-form">
+        <label for="command" aria-label="Minecraft 命令" class="prompt">›_</label>
+        <input id="command" maxlength="1100" placeholder="输入 Minecraft 命令，按 Enter 执行" autocomplete="off" required>
+        <button class="primary" type="submit">执行</button>
+      </form>
+      <p class="feedback" id="console-feedback" role="status" hidden></p>
+    </section>
+  </main>
+
+  <main id="agent-view" class="agent-workspace" aria-label="MC Agent" hidden>
+    <button type="button" id="sidebar-scrim" class="sidebar-scrim" aria-label="关闭会话侧栏" hidden></button>
+    <aside id="chat-sidebar" class="chat-sidebar" aria-label="会话侧栏">
+      <div class="chat-sidebar-head">
+        <button class="new-chat" type="button" id="new-chat"><span aria-hidden="true">＋</span> 新建聊天</button>
+        <button class="icon-button close-sidebar" type="button" id="close-sidebar" aria-label="关闭侧栏">×</button>
+      </div>
+      <input id="chat-search" type="search" placeholder="搜索会话" aria-label="搜索会话">
+      <h2>最近会话</h2>
+      <div id="chat-history" class="chat-history" role="list"></div>
+      <button type="button" id="sidebar-login" class="profile-button">模型连接设置</button>
+    </aside>
+
+    <div class="agent-main">
+      <div class="agent-top">
+        <button id="toggle-sidebar" type="button" class="icon-button toggle-sidebar" aria-label="打开会话侧栏" aria-controls="chat-sidebar" aria-expanded="false">☰</button>
+        <h1 id="agent-heading">MC Agent</h1>
+        <button id="copy-tui" type="button" class="secondary" aria-label="复制本机 Pi TUI 命令" title="复制本机 Pi TUI 命令" hidden><span class="tui-label">在 Pi TUI 中打开</span><span class="tui-label-compact">Pi TUI</span></button>
+      </div>
+      <div id="agent-body" class="agent-body">
+        <div id="messages" class="messages" tabindex="0" aria-label="Agent 对话">
+          <div class="empty"><h2>今天要处理什么？</h2></div>
+        </div>
+        <div class="agent-footer">
+          <section id="deletions" class="deletions" aria-label="等待确认的删除申请" hidden></section>
+          <form id="chat-form" class="chat-form">
+            <textarea id="message" aria-label="发给 MC Agent" maxlength="12000" placeholder="给 MC Agent 发消息" rows="2" required></textarea>
+            <div class="composer">
+              <div class="provider-row">
+                <label class="sr-only" for="provider">后端</label>
+                <select id="provider"><option value="openai">ChatGPT</option><option value="deepseek">DeepSeek</option></select>
+                <label class="sr-only" for="model">模型</label>
+                <select id="model" aria-describedby="provider-note"></select>
+                <label class="sr-only" for="effort">思考强度</label>
+                <select id="effort"></select>
+              </div>
+              <button class="send-chat" type="submit" id="send-chat" aria-label="发送消息" title="发送消息">↑</button>
+            </div>
+          </form>
+          <div class="model-notice" id="model-notice" hidden>
+            <p id="provider-note" role="status"></p>
+            <button id="copy-login" type="button">复制登录命令</button>
+          </div>
+          <p id="chat-feedback" class="feedback chat-feedback" role="status" hidden></p>
+          <div class="prompts" id="prompts">
+            <button type="button" data-prompt="诊断服务器现在卡不卡。先分清是服务端 tick、网络穿透还是客户端的问题，再定位具体原因，给出依据和处理建议。">诊断现在的卡顿</button>
+            <button type="button" data-prompt="分析最近 1 小时的服务器性能和事件，找出卡顿发生的时间点和原因。">回顾最近 1 小时</button>
+            <button type="button" data-prompt="检查各维度的实体数量，找出掉落物、经验球或生物堆积的位置，给出清理建议，先不要执行清理。">排查实体堆积</button>
+            <button type="button" data-prompt="检查玩家延迟、内网穿透隧道和公网入口，判断网络是否稳定。">检查网络与穿透</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="login-dialog" aria-labelledby="login-heading">
+    <div class="dialog-title"><h2 id="login-heading">连接 Pi 模型账号</h2><form method="dialog"><button class="icon-button" aria-label="关闭">×</button></form></div>
+    <p>在运行面板的 Mac 上打开终端，执行对应命令。登录后回到本页选择模型。</p>
+    <div class="login-option"><div><strong>ChatGPT 订阅（Codex）</strong><code>mc-panel-pi login openai-codex</code></div><button type="button" class="secondary" data-login="openai-codex">复制</button></div>
+    <div class="login-option"><div><strong>DeepSeek API</strong><code>mc-panel-pi login deepseek</code></div><button type="button" class="secondary" data-login="deepseek">复制</button></div>
+    <p class="feedback" id="login-feedback" role="status" hidden></p>
+  </dialog>
+
+  <dialog id="install-dialog" class="wide-dialog" aria-labelledby="install-heading">
+    <div class="dialog-title"><h2 id="install-heading">新建服务器</h2><form method="dialog"><button class="icon-button" aria-label="关闭">×</button></form></div>
+    <form id="install-form" class="dialog-form">
+      <fieldset class="type-picker" id="install-types"><legend>服务端类型</legend></fieldset>
+      <div class="form-row">
+        <label>Minecraft 版本<select id="install-version" required><option value="">加载中…</option></select></label>
+        <label>最大内存<select id="install-memory"></select></label>
+      </div>
+      <p class="caption" id="install-java"></p>
+      <label>名称<input id="install-name" maxlength="40" required autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="install-online"> 开启正版验证（关闭时与当前服务器一样允许离线账号）</label>
+      <label class="check"><input type="checkbox" id="install-activate"> 安装完成后立即切换过去</label>
+      <label class="check"><input type="checkbox" id="install-eula" required> 我已阅读并同意 <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener noreferrer">Minecraft EULA</a></label>
+      <p class="caption">正版验证设置相同时，会复制当前服务器的白名单和管理员。缺少对应的 Java 时会自动下载 Azul Zulu JRE。</p>
+      <p class="feedback" id="install-feedback" role="status" hidden></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close>取消</button><button type="submit" class="primary">开始安装</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog" class="wide-dialog" aria-labelledby="import-heading">
+    <div class="dialog-title"><h2 id="import-heading">导入已有服务端</h2><form method="dialog"><button class="icon-button" aria-label="关闭">×</button></form></div>
+    <form id="import-form" class="dialog-form">
+      <p class="caption">把下载好的服务端文件夹（如小游戏整合服）复制到 <code id="import-root">instances</code> 目录下，再在这里选择。面板会识别启动方式，并把端口改为面板配置的游戏端口。</p>
+      <label>文件夹<select id="import-folder" required></select></label>
+      <p class="caption" id="import-detected"></p>
+      <div class="form-row">
+        <label>Java 版本<select id="import-java" required></select></label>
+        <label>最大内存<select id="import-memory"></select></label>
+      </div>
+      <label>名称<input id="import-name" maxlength="40" required autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="import-eula" required> 我已阅读并同意 <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener noreferrer">Minecraft EULA</a></label>
+      <p class="feedback" id="import-feedback" role="status" hidden></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close>取消</button><button type="submit" class="primary">导入</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="switch-dialog" aria-labelledby="switch-heading">
+    <div class="dialog-title"><h2 id="switch-heading">切换服务器</h2><form method="dialog"><button class="icon-button" aria-label="关闭">×</button></form></div>
+    <form id="switch-form" class="dialog-form">
+      <p id="switch-text"></p>
+      <label>关闭前通知玩家<select id="switch-notify"><option value="10">10 秒</option><option value="30">30 秒</option><option value="60">60 秒</option><option value="0">不等待</option></select></label>
+      <p class="feedback" id="switch-feedback" role="status" hidden></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close>取消</button><button type="submit" class="primary">确认切换</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-heading">
+    <div class="dialog-title"><h2 id="settings-heading">服务器设置</h2><form method="dialog"><button class="icon-button" aria-label="关闭">×</button></form></div>
+    <form id="settings-form" class="dialog-form">
+      <label>名称<input id="settings-name" maxlength="40" required autocomplete="off"></label>
+      <label>最大内存<select id="settings-memory"></select></label>
+      <label class="check"><input type="checkbox" id="settings-online"> 开启正版验证</label>
+      <p class="caption" id="settings-note">内存和正版验证在下次启动这个服务器时生效。</p>
+      <p class="feedback" id="settings-feedback" role="status" hidden></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close>取消</button><button type="submit" class="primary">保存</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-heading">
+    <div class="dialog-title"><h2 id="delete-heading">删除服务器</h2><form method="dialog"><button class="icon-button" aria-label="关闭">×</button></form></div>
+    <form id="delete-form" class="dialog-form">
+      <p id="delete-text"></p>
+      <label>输入服务器名称确认<input id="delete-confirm" required autocomplete="off"></label>
+      <p class="feedback" id="delete-feedback" role="status" hidden></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close>取消</button><button type="submit" class="secondary danger">移入回收目录</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="editor-dialog" class="editor-dialog" aria-labelledby="editor-heading">
+    <div class="dialog-title"><h2 id="editor-heading">编辑文件</h2><form method="dialog"><button class="icon-button" aria-label="关闭">×</button></form></div>
+    <p class="caption" id="editor-note">敏感字段会显示为 [已隐藏]，保留这个占位符即可保留原值。保存前会自动保存旧版本。</p>
+    <textarea id="editor-text" spellcheck="false" aria-label="文件内容"></textarea>
+    <p class="feedback" id="editor-feedback" role="status" hidden></p>
+    <div class="dialog-actions"><button type="button" class="secondary" id="editor-cancel">取消</button><button type="button" class="primary" id="editor-save">保存</button></div>
+  </dialog>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-heading">
+    <div class="dialog-title"><h2 id="confirm-heading">确认</h2><form method="dialog"><button class="icon-button" aria-label="关闭">×</button></form></div>
+    <form id="confirm-form" class="dialog-form">
+      <p id="confirm-text"></p>
+      <label id="confirm-reason-label" hidden>原因<input id="confirm-reason" maxlength="100" autocomplete="off"></label>
+      <p class="feedback" id="confirm-feedback" role="status" hidden></p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close>取消</button><button type="submit" class="primary" id="confirm-ok">确认</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="spark-dialog" aria-labelledby="spark-heading">
+    <div class="dialog-title"><h2 id="spark-heading">Spark 深度分析</h2><form method="dialog"><button class="icon-button" aria-label="关闭">×</button></form></div>
+    <p>Spark 会在服务器内采样，结束后把报告上传到 spark.lucko.me，并在这里给出链接。报告含模组和调用栈信息，持有链接的人都能查看。</p>
+    <div class="login-option"><div><strong>常规采样 30 秒</strong><span class="caption">适合持续卡顿，看整体耗时分布</span></div><button type="button" class="secondary" data-spark="normal">开始</button></div>
+    <div class="login-option"><div><strong>只记录卡顿 tick · 60 秒</strong><span class="caption">只统计超过 100 ms 的 tick，适合偶发顿挫</span></div><button type="button" class="secondary" data-spark="spikes">开始</button></div>
+    <p class="feedback" id="spark-feedback" role="status" hidden></p>
+  </dialog>
+</body>
+</html>

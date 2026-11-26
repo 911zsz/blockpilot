@@ -1,0 +1,17 @@
+[Unit]
+Description=BlockPilot Minecraft administration panel
+After=network.target
+
+[Service]
+Type=simple
+User=blockpilot
+Group=blockpilot
+WorkingDirectory=/opt/blockpilot
+ExecStart=/usr/bin/python3 /opt/blockpilot/app.py serve --config /etc/blockpilot/blockpilot.json
+UMask=0077
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=45
+
+[Install]
+WantedBy=multi-user.target

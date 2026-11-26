@@ -1,0 +1,19 @@
+:root { font: 15px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; color: #1f2430; background: #f5f6f8; }
+* { box-sizing: border-box; }
+body { margin: 0; -webkit-font-smoothing: antialiased; }
+header { background: #fff; border-bottom: 1px solid #e3e6eb; padding: 16px max(20px, calc((100% - 1360px) / 2)); font-weight: 720; letter-spacing: -.01em; }
+main { display: grid; place-items: start center; padding: min(14vh, 100px) 16px 30px; }
+section { width: min(420px, 100%); border: 1px solid #eceef2; border-radius: 16px; background: #fff; padding: 28px; box-shadow: 0 12px 32px -12px rgba(16, 24, 40, .12); }
+h1 { font-size: 21px; margin: 0 0 7px; letter-spacing: -.02em; }
+p { color: #6b7280; margin: 0 0 18px; line-height: 1.6; }
+form { display: grid; gap: 8px; }
+label { font-size: 13px; color: #4b5563; }
+input, button { font: inherit; width: 100%; border-radius: 10px; min-height: 44px; padding: 8px 12px; }
+input { border: 1px solid #e3e6eb; }
+input:focus { outline: none; border-color: #93b4fb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
+button { cursor: pointer; color: #fff; background: #2563eb; border: 0; margin-top: 8px; font-weight: 600; }
+button:hover:not(:disabled) { background: #1d4ed8; }
+button:disabled { opacity: .55; }
+:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+#result { margin: 11px 0 0; color: #b45309; overflow-wrap: anywhere; }
+#result.good { color: #15803d; }

@@ -1,0 +1,3 @@
+# Replace blockpilot with the unprivileged account running both launcher and panel.
+# The panel handles graceful shutdown through the FIFO and signals as that account.
+blockpilot ALL=(root) NOPASSWD: /bin/launchctl kickstart system/org.blockpilot.minecraft

@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.runtime/
+.venv/
+blockpilot.json
+*.local.json
+state/
+instances/
+backups/
+runtimes/
+*.log
+*.sqlite3
+.DS_Store
+data/

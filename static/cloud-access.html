@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="__MODE__">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>__TITLE__ · Minecraft 管理面板</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/cloud-access.css">
+  <script defer src="/cloud-access.js"></script>
+</head>
+<body>
+  <header><span>Minecraft 管理面板</span></header>
+  <main>
+    <section aria-labelledby="title">
+      <h1 id="title">__TITLE__</h1>
+      <p>__INSTRUCTIONS__</p>
+      <form id="access-form" method="post" action="__ENDPOINT__">
+        <label for="password">__LABEL__</label>
+        <input id="password" name="password" type="password" autocomplete="__AUTOCOMPLETE__" maxlength="256" required>
+        __CONFIRM__
+        <button type="submit">__ACTION__</button>
+      </form>
+      <p id="result" role="status" hidden></p>
+    </section>
+  </main>
+</body>
+</html>

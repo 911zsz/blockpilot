@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+script=$("${BLOCKPILOT_PYTHON:-python3}" -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$0")
+base=$(dirname -- "$script")
+case "${1:-}" in
+    login)
+        shift
+        exec "${BLOCKPILOT_PYTHON:-python3}" "$base/app.py" login "$@"
+        ;;
+    ''|-h|--help)
+        printf '%s\n' 'mc-panel-pi login <模型后端>   登录模型账号' \
+                     'mc-panel-pi <会话 ID>        在 Pi 终端续聊面板会话'
+        ;;
+    *)
+        exec "${BLOCKPILOT_PYTHON:-python3}" "$base/app.py" tui "$@"
+        ;;
+esac

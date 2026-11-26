@@ -1,0 +1,3 @@
+# For a system service only. Validate with visudo before installing.
+# stop is needed if the game does not respond to its console FIFO.
+blockpilot ALL=(root) NOPASSWD: /usr/bin/systemctl start blockpilot-minecraft.service, /usr/bin/systemctl stop blockpilot-minecraft.service, /usr/bin/systemctl restart blockpilot-minecraft.service

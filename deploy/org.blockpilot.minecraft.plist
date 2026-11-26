@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>org.blockpilot.minecraft</string>
+    <key>UserName</key><string>BLOCKPILOT_USER</string>
+    <key>EnvironmentVariables</key>
+    <dict><key>BLOCKPILOT_PYTHON</key><string>/usr/bin/python3</string></dict>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/blockpilot/scripts/run-server.sh</string>
+        <string>--config</string>
+        <string>/opt/blockpilot/blockpilot.json</string>
+    </array>
+    <key>WorkingDirectory</key><string>/opt/blockpilot</string>
+    <key>RunAtLoad</key><false/>
+    <key>KeepAlive</key><false/>
+</dict>
+</plist>

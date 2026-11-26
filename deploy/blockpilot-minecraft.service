@@ -1,0 +1,19 @@
+[Unit]
+Description=BlockPilot active Minecraft instance
+After=network.target
+
+[Service]
+Type=simple
+User=blockpilot
+Group=blockpilot
+WorkingDirectory=/opt/blockpilot
+Environment=BLOCKPILOT_PYTHON=/usr/bin/python3
+ExecStart=/opt/blockpilot/scripts/run-server.sh --config /etc/blockpilot/blockpilot.json
+UMask=0077
+NoNewPrivileges=true
+TimeoutStopSec=30
+# The panel performs crash recovery and can deliberately stop the game.
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

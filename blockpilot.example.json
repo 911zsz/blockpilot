@@ -1,0 +1,14 @@
+{
+  "panel_name": "BlockPilot",
+  "listen_address": "127.0.0.1",
+  "listen_port": 18080,
+  "server_root": "./data",
+  "default_instance_name": "默认服务器",
+  "game_port": 25565,
+  "rcon_port": 25575,
+  "public_address": null,
+  "frp_log_dir": null,
+  "mihomo_socket": null,
+  "cloud_enabled": false,
+  "tailscale_enabled": false
+}
